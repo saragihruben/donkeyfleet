@@ -30,7 +30,7 @@ small deployment rather than a highly available control plane.
 The public OCI chart is available from Docker Hub:
 
 ```bash
-helm show chart oci://registry-1.docker.io/saragihruben29/donkeyfleet-chart --version 1.1.2
+helm show chart oci://registry-1.docker.io/saragihruben29/donkeyfleet-chart --version 1.2.0
 ```
 
 Create a values file with your image, OIDC, Vault, database, and Secret settings, then install:
@@ -38,14 +38,33 @@ Create a values file with your image, OIDC, Vault, database, and Secret settings
 ```bash
 helm install donkeyfleet \
   oci://registry-1.docker.io/saragihruben29/donkeyfleet-chart \
-  --version 1.1.2 \
+  --version 1.2.0 \
   --namespace donkeyfleet \
   --create-namespace \
   --values my-values.yaml
 ```
 
 The chart artifact and the application image are independent. Set `image.repository` and
-`image.tag` to an image your cluster can pull, and configure `imagePullSecrets` when it is private.
+`image.tag` to an image your cluster can pull (the public image is
+`saragihruben29/donkeyfleet:1.7.0`), and configure `imagePullSecrets` when it is private.
+
+### 2.0.0-dev preview
+
+DonkeyFleet 2.0.0-dev adds a separate web console image, `saragihruben29/donkeyfleet-webapp`.
+Its prerelease chart installs only when you ask for it by version:
+
+```bash
+helm install donkeyfleet \
+  oci://registry-1.docker.io/saragihruben29/donkeyfleet-chart \
+  --version 2.0.0-dev \
+  --namespace donkeyfleet \
+  --create-namespace \
+  --values my-values.yaml
+```
+
+Enable the console with `webapp.enabled: true` and a public OIDC client. See the
+[2.0.0-dev Kubernetes quickstart](https://donkeyfleet.com/docs/next/getting-started/kubernetes-quickstart).
+It is a preview: run 1.7.0 for production fleets.
 
 ## Standalone quick start
 
@@ -57,7 +76,8 @@ cp .env.example .env
 docker compose -f docker-compose.yml up -d
 ```
 
-Open `http://host.docker.internal:8090`. See the standalone README for Linux host-name setup,
+Open `http://host.docker.internal:8090`. Documentation: [donkeyfleet.com](https://donkeyfleet.com).
+See the standalone README for Linux host-name setup,
 default local users, Vault credential seeding, persistence, upgrades, and teardown.
 
 ## Safety model
@@ -67,7 +87,8 @@ default local users, Vault credential seeding, persistence, upgrades, and teardo
 - Apply starts in dry-run unless explicitly enabled.
 - Approved intent is persisted in PostgreSQL before the first ONTAP write.
 - ONTAP asynchronous jobs are checkpointed and never blindly reissued.
-- Initializations are serialized by the automation profile's concurrency and bandwidth limits.
+- Baseline initializations are serialized per source-to-destination cluster link, within the
+  concurrency and bandwidth limits.
 - Deletion always requires human confirmation.
 - Multiple application replicas share one PostgreSQL-backed advisory lock, keeping reconciliation
   single-writer; ingress sticky sessions are not required when every pod uses the same OIDC cookie

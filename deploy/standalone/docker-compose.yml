@@ -86,7 +86,7 @@ services:
 
   donkeyfleet:
     # Run a published image. Point DONKEYFLEET_IMAGE at a registry ref you can pull.
-    image: ${DONKEYFLEET_IMAGE:-donkeyfleet:1.3.1}
+    image: ${DONKEYFLEET_IMAGE:-donkeyfleet:1.7.0}
     depends_on:
       postgres:
         condition: service_healthy

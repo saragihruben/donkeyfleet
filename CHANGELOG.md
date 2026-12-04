@@ -1,6 +1,38 @@
 # Changelog
 
-All notable changes to the public DonkeyFleet deployment assets are recorded here.
+All notable changes to the public DonkeyFleet deployment assets are recorded here. Application
+release notes live at [donkeyfleet.com/changelog](https://donkeyfleet.com/changelog).
+
+## 2.0.0-dev — 2026-12-04 (preview)
+
+Prerelease chart for the DonkeyFleet 2.0.0-dev preview. Helm installs it only with an explicit
+`--version 2.0.0-dev`; it is published to the OCI repository and is not the default on `main`.
+
+- Adds the 2.0 web console as an optional second Deployment and Service (`webapp.*` values:
+  `enabled`, `image`, `oidc.authority`, `oidc.clientId`, `apiUpstream`, `service`, `resources`,
+  scheduling and security contexts). Off by default; enabling it requires both OIDC values.
+- With `webapp.enabled: true` the Ingress or HTTPRoute routes the whole host to the console, which
+  proxies `/api` to the controller, so the browser sees one origin and the controller Service stays
+  cluster-internal.
+- The console reads `OIDC_AUTHORITY`, `OIDC_CLIENT_ID` and `API_UPSTREAM` at start-up, so one image
+  serves every environment. It runs as uid 101 with all capabilities dropped.
+- Bumps `appVersion` and the default image tag to `2.0.0-dev`.
+
+## 1.2.0 — 2026-12-04
+
+- Bumps the default application version (`appVersion`) and image tag to `1.7.0`, picking up the
+  1.5.0, 1.6.0 and 1.7.0 application releases: per-pair orphan handling with one circuit-breaker and
+  **Remove now**, baselines scheduled per cluster link, contained credential failures, and the
+  removal of `manual` policy mode. No template changes.
+- Upgrade note: orphan grace now defaults to 24 hours when a profile leaves it blank; override the
+  default with `ORPHAN_DEFAULT_GRACE_HOURS` through `extraEnv`. Recreate any `manual` automation
+  profile as `approve`.
+- Standalone: `DONKEYFLEET_IMAGE` now defaults to `saragihruben29/donkeyfleet:1.7.0`.
+
+## 1.1.3 — 2026-10-19
+
+- Bumps the default application version (`appVersion`) and image tag to `1.4.0`, picking up the 1.4.0
+  application release. No template changes.
 
 ## 1.1.2 — 2026-10-09
 
