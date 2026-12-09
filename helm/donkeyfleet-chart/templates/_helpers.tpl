@@ -58,6 +58,11 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- printf "%s-postgres" (include "donkeyfleet.fullname" .) | trunc 63 | trimSuffix "-" -}}
 {{- end -}}
 
+{{/* Webapp (2.0 React SPA) name */}}
+{{- define "donkeyfleet.webapp.fullname" -}}
+{{- printf "%s-webapp" (include "donkeyfleet.fullname" .) | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+
 {{/* Secret name — created by the chart or an existing one the operator manages */}}
 {{- define "donkeyfleet.secretName" -}}
 {{- if .Values.secret.create -}}

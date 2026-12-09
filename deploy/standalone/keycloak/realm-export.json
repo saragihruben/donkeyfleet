@@ -59,6 +59,30 @@
       "attributes": {
         "post.logout.redirect.uris": "http://host.docker.internal:8090/*##http://localhost:8090/*"
       }
+    },
+    {
+      "clientId": "donkeyfleet-spa",
+      "name": "DonkeyFleet SPA (2.0)",
+      "description": "Public SPA client for the 2.0 React console. Auth-code + PKCE; no secret.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": true,
+      "redirectUris": [
+        "http://localhost:5173/*",
+        "http://127.0.0.1:5173/*",
+        "http://localhost:8095/*",
+        "http://127.0.0.1:8095/*",
+        "http://host.docker.internal:8095/*"
+      ],
+      "webOrigins": ["+"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5173/*##http://127.0.0.1:5173/*##http://localhost:8095/*##http://127.0.0.1:8095/*##http://host.docker.internal:8095/*"
+      }
     }
   ]
 }

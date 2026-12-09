@@ -1,11 +1,11 @@
 apiVersion: v2
 name: donkeyfleet-chart
-description: DonkeyFleet — SnapMirror replication controller for on-prem ONTAP and AWS FSx for ONTAP
+description: DonkeyFleet — SnapMirror replication controller for on-prem ONTAP and AWS FSx for ONTAP, with the optional 2.0 web console
 type: application
 # Chart version — bump on every chart change.
-version: 1.2.0
+version: 2.0.0
 # Application version — the DonkeyFleet image tag this chart defaults to.
-appVersion: "1.7.0"
+appVersion: "2.0.0"
 kubeVersion: ">=1.25.0-0"
 keywords:
   - donkeyfleet

@@ -1,4 +1,12 @@
 {{- if .Values.ingress.enabled -}}
+{{- /* Front end to route to: the 2.0 SPA when enabled (it proxies /api to the controller,
+       so the controller Service stays cluster-internal), otherwise the controller itself. */ -}}
+{{- $svcName := include "donkeyfleet.fullname" . -}}
+{{- $svcPort := .Values.service.port -}}
+{{- if .Values.webapp.enabled -}}
+{{- $svcName = include "donkeyfleet.webapp.fullname" . -}}
+{{- $svcPort = .Values.webapp.service.port -}}
+{{- end -}}
 {{- if eq .Values.ingress.kind "ingress" -}}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
@@ -26,9 +34,9 @@ spec:
             pathType: Prefix
             backend:
               service:
-                name: {{ include "donkeyfleet.fullname" . }}
+                name: {{ $svcName }}
                 port:
-                  number: {{ .Values.service.port }}
+                  number: {{ $svcPort }}
 {{- else if eq .Values.ingress.kind "httproute" -}}
 {{- $gwName := required "ingress.gateway.name is required when ingress.kind=httproute" .Values.ingress.gateway.name -}}
 {{- if .Values.ingress.gateway.redirectToHttps }}
@@ -78,8 +86,8 @@ spec:
             type: PathPrefix
             value: /
       backendRefs:
-        - name: {{ include "donkeyfleet.fullname" . }}
-          port: {{ .Values.service.port }}
+        - name: {{ $svcName }}
+          port: {{ $svcPort }}
 {{- else -}}
 {{- fail "ingress.kind must be either \"ingress\" or \"httproute\"" -}}
 {{- end -}}

@@ -30,7 +30,7 @@ podDisruptionBudget:
 
 image:
   repository: registry.example.com/donkeyfleet/donkeyfleet
-  tag: "1.7.0"
+  tag: "2.0.0"
   pullPolicy: IfNotPresent
 
 # Image pull secrets, e.g. for a private registry project.
@@ -88,6 +88,51 @@ extraEnv: []
 service:
   type: ClusterIP
   port: 8080
+
+# ---------------------------------------------------------------------------
+# 2.0 web console (a second Deployment + Service). The console serves the React app and proxies /api
+# to the controller, so the browser sees ONE origin. With webapp.enabled the Ingress/HTTPRoute routes
+# the whole host to the console; the controller Service stays cluster-internal.
+# ---------------------------------------------------------------------------
+webapp:
+  # Off by default so a values file without webapp.oidc.* still renders; enabling it REQUIRES
+  # webapp.oidc.authority and webapp.oidc.clientId.
+  enabled: false
+  replicaCount: 1
+  image:
+    repository: registry.example.com/donkeyfleet/donkeyfleet-webapp   # public: saragihruben29/donkeyfleet-webapp
+    tag: ""                       # empty = chart appVersion; pin "2.0.0@sha256:<digest>" in production-like envs
+    pullPolicy: IfNotPresent
+  # Browser-side sign-in (authorization code + PKCE), so this is the browser-reachable issuer and a
+  # PUBLIC client (no secret) in the SAME realm the controller validates against.
+  oidc:
+    authority: ""                 # e.g. https://sso.example.com/realms/donkeyfleet
+    clientId: ""                  # e.g. donkeyfleet-console (must be a PUBLIC client)
+  # Where the console proxies /api. Empty = the controller Service in this release.
+  apiUpstream: ""
+  service:
+    type: ClusterIP
+    port: 80                      # Service port; the container listens on 8080
+  resources:
+    requests:
+      cpu: 10m
+      memory: 24Mi
+    limits:
+      cpu: 250m
+      memory: 96Mi
+  # Restricted-PodSecurity friendly: unprivileged nginx, no root, no added capabilities.
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 101                # the nginx-unprivileged image user
+    seccompProfile:
+      type: RuntimeDefault
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: ["ALL"]
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
 
 # ---------------------------------------------------------------------------
 # Application configuration (rendered into the ConfigMap as env for the pod).

@@ -331,6 +331,36 @@ Two things to set when `replicaCount > 1`:
 
 The bundled Postgres stays single-replica regardless — `replicaCount` only affects the app.
 
+## 2.0 web console
+
+Chart `2.0.0` runs DonkeyFleet 2.0, whose console is a second Deployment. The 2.0 controller has no
+built-in web pages; it serves only the `/api` the console uses, so set `webapp.enabled: true` to get a
+UI. The console serves the app and proxies `/api` to the controller, so the browser uses one origin. With
+`webapp.enabled: true` the Ingress or HTTPRoute routes the whole host to the console; the controller
+Service needs no rule of its own.
+
+```yaml
+image:
+  repository: saragihruben29/donkeyfleet
+  tag: "2.0.0"
+webapp:
+  enabled: true
+  image:
+    repository: saragihruben29/donkeyfleet-webapp
+    tag: "2.0.0"
+  oidc:
+    authority: https://sso.example.com/realms/donkeyfleet   # browser-reachable; same issuer as config.oidc.issuer
+    clientId: donkeyfleet-console                           # a PUBLIC client: auth code + PKCE S256, no secret
+```
+
+The console client needs redirect and post-logout redirect URIs `https://<host>/*`, web origin
+`https://<host>`, standard flow on and direct access grants off, and tokens carrying the same roles as
+the controller's client. The chart passes the values to the console as `OIDC_AUTHORITY`,
+`OIDC_CLIENT_ID` and `API_UPSTREAM`; check the OIDC values with `curl -s https://<host>/config.js`.
+The console's Audit log is shown only to users with the `administer` role.
+
+To stay on DonkeyFleet 1.7.0, pin `--version 1.2.0`.
+
 ## Upgrades
 
 The Deployment uses `strategy: Recreate` (single-writer controller; Flyway runs at startup, so two

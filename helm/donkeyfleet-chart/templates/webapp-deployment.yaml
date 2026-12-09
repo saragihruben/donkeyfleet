@@ -1,0 +1,70 @@
+{{- if .Values.webapp.enabled -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "donkeyfleet.webapp.fullname" . }}
+  labels:
+    {{- include "donkeyfleet.labels" . | nindent 4 }}
+    app.kubernetes.io/component: webapp
+spec:
+  replicas: {{ .Values.webapp.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "donkeyfleet.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: webapp
+  template:
+    metadata:
+      labels:
+        {{- include "donkeyfleet.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: webapp
+    spec:
+      # The SPA is a static front end; it never talks to the API server.
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .Values.webapp.podSecurityContext | nindent 8 }}
+      containers:
+        - name: webapp
+          image: "{{ .Values.webapp.image.repository }}:{{ .Values.webapp.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.webapp.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.webapp.securityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            # Where nginx proxies /api. Empty value -> the controller Service in this release.
+            - name: API_UPSTREAM
+              value: {{ .Values.webapp.apiUpstream | default (printf "http://%s:%v" (include "donkeyfleet.fullname" .) .Values.service.port) | quote }}
+            # Browser-reachable OIDC issuer + the SPA's PUBLIC Keycloak client (nginx serves these
+            # as /config.js; the SPA reads window.__DF_CONFIG__ and does PKCE directly with Keycloak).
+            - name: OIDC_AUTHORITY
+              value: {{ required "webapp.oidc.authority is required when webapp.enabled" .Values.webapp.oidc.authority | quote }}
+            - name: OIDC_CLIENT_ID
+              value: {{ required "webapp.oidc.clientId is required when webapp.enabled" .Values.webapp.oidc.clientId | quote }}
+          readinessProbe:
+            httpGet:
+              path: /config.js
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /config.js
+              port: http
+          resources:
+            {{- toYaml .Values.webapp.resources | nindent 12 }}
+      {{- with .Values.webapp.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.webapp.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.webapp.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end -}}

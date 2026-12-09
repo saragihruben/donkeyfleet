@@ -3,6 +3,21 @@
 All notable changes to the public DonkeyFleet deployment assets are recorded here. Application
 release notes live at [donkeyfleet.com/changelog](https://donkeyfleet.com/changelog).
 
+## 2.0.0 — 2026-12-09
+
+Chart 2.0.0 deploys DonkeyFleet 2.0.0 by default.
+
+- Bumps `appVersion` and the default controller and console image tags to `2.0.0`. Templates are
+  unchanged from 2.0.0-dev.
+- The 2.0 controller has no built-in web pages, so set `webapp.enabled: true` (with
+  `webapp.oidc.authority` and `webapp.oidc.clientId`) to get a UI. The chart README no longer calls
+  the console a preview and notes that the Audit log is shown only to the `administer` role.
+- Upgrade note: the application runs database migrations `V27` and `V28` on first start; keep
+  `updateStrategy: Recreate` (the default). To stay on DonkeyFleet 1.7.0, pin `--version 1.2.0`.
+- Standalone: the stack adds the `webapp` console service on port 8095 and the console's public
+  Keycloak client `donkeyfleet-spa`, and defaults to `saragihruben29/donkeyfleet:2.0.0` and
+  `saragihruben29/donkeyfleet-webapp:2.0.0`. Open the console at `http://host.docker.internal:8095`.
+
 ## 2.0.0-dev — 2026-12-04 (preview)
 
 Prerelease chart for the DonkeyFleet 2.0.0-dev preview. Helm installs it only with an explicit

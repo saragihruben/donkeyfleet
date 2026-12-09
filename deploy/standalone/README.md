@@ -27,24 +27,25 @@ value is the focused, human-gated control loop over exactly what it manages.
 
 ## How this distribution runs
 
-This public deployment package uses pull mode: Compose pulls the image selected by
-`DONKEYFLEET_IMAGE`. It does not contain the DonkeyFleet source or a source-build override.
+This public deployment package uses pull mode: Compose pulls the controller image selected by
+`DONKEYFLEET_IMAGE` and the console image selected by `DONKEYFLEET_WEBAPP_IMAGE`. It does not contain the DonkeyFleet source or a source-build override.
 
 ## Prerequisites
 
 - Docker Desktop (provides `host.docker.internal`, which this stack relies on).
-- Free ports **8090** (app), **8081** (Keycloak), **8200** (Vault), **5432** (Postgres).
-- The ability to pull the image configured by `DONKEYFLEET_IMAGE`.
+- Free ports **8095** (console), **8090** (controller API), **8081** (Keycloak), **8200** (Vault),
+  **5432** (Postgres).
+- The ability to pull the images configured by `DONKEYFLEET_IMAGE` and `DONKEYFLEET_WEBAPP_IMAGE`.
 
 ## Run it
 
-Copy `.env.example` to `.env`, set `DONKEYFLEET_IMAGE` to an image you can pull, then run:
+Copy `.env.example` to `.env` (it points at the public 2.0.0 images), then run:
 
 ```bash
 docker compose -f docker-compose.yml up -d
 ```
 
-Then open **http://host.docker.internal:8090** and sign in:
+Then open the console at **http://host.docker.internal:8095** and sign in:
 
 | User | Password | Roles |
 |------|----------|-------|
@@ -82,7 +83,7 @@ Build the image and push it to a registry your recipients can reach. From the **
 (where the `Dockerfile` is):
 
 ```bash
-docker build -t <your-dockerhub-user>/donkeyfleet:1.7.0 .
+docker build -t <your-dockerhub-user>/donkeyfleet:2.0.0 .
 ```
 
 ```bash
@@ -90,10 +91,10 @@ docker login
 ```
 
 ```bash
-docker push <your-dockerhub-user>/donkeyfleet:1.7.0
+docker push <your-dockerhub-user>/donkeyfleet:2.0.0
 ```
 
-Recipients then set `DONKEYFLEET_IMAGE=<your-dockerhub-user>/donkeyfleet:1.7.0` and run
+Recipients then set `DONKEYFLEET_IMAGE=<your-dockerhub-user>/donkeyfleet:2.0.0` and run
 `docker compose up`.
 
 > **Before you push to a *public* repo, know this:** the image is **JVM bytecode**, which
@@ -125,7 +126,7 @@ Recipients authenticate once before pulling:
 docker login -u <your-dockerhub-user>
 ```
 
-then set `DONKEYFLEET_IMAGE=<your-dockerhub-user>/donkeyfleet:1.7.0` and run `docker compose up`.
+then set `DONKEYFLEET_IMAGE=<your-dockerhub-user>/donkeyfleet:2.0.0` and run `docker compose up`.
 (The Helm chart's `imagePullSecrets` is the Kubernetes equivalent of that login.)
 
 ## What to put in the distribution bundle
@@ -172,7 +173,7 @@ The target machine needs only three things — `docker-compose.yml`, the `keyclo
    ```bash
    docker compose -f docker-compose.yml up -d
    ```
-5. Open **http://host.docker.internal:8090** and sign in as `donkey` / `donkey`.
+5. Open the console at **http://host.docker.internal:8095** and sign in as `donkey` / `donkey`.
 
 **Plain Linux host (no Docker Desktop):** the containers resolve `host.docker.internal` through the
 compose `extra_hosts`, but the browser on the host does not. Add it once:
@@ -190,12 +191,14 @@ OIDC only works if the browser and the app agree on the token issuer. The browse
 Keycloak from your host; the app reaches it from inside a container — `localhost` means two
 different things to them. `host.docker.internal` resolves to the host from **both** on Docker
 Desktop, so the `iss` claim matches (`http://host.docker.internal:8081/realms/donkeyfleet`).
-Always open the app at `http://host.docker.internal:8090`.
+Always open the console at `http://host.docker.internal:8095`. Port 8090 is the controller's API and
+shows no pages.
 
 ## Services and persistence
 
 | Service | Port (host) | Persists across restart? |
 |---------|-------------|--------------------------|
+| `webapp` | 8095 → 8080 | stateless |
 | `donkeyfleet` | 8090 → 8080 | stateless |
 | `keycloak` | 8081 → 8080 | realm re-imported each fresh start |
 | `vault` | 8200 | **No** — dev mode is in-memory; re-seed after any restart |
@@ -247,8 +250,9 @@ docker compose down -v
 
 ## Troubleshooting
 
-- **Login bounces / "invalid issuer"** — you opened `localhost:8090` instead of
-  `host.docker.internal:8090`.
+- **Login bounces / "invalid issuer"** — you opened `localhost:8095` instead of
+  `host.docker.internal:8095`.
+- **Blank page or 404** — you opened the controller on port 8090. Open the console on 8095.
 - **`host.docker.internal` doesn't resolve in the browser (Linux host)** — plain Docker Engine
   doesn't add it to the host. Add `127.0.0.1 host.docker.internal` to `/etc/hosts`; see
   [Deploy on another machine](#deploy-on-another-machine-pull-mode).

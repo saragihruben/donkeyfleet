@@ -30,7 +30,7 @@ small deployment rather than a highly available control plane.
 The public OCI chart is available from Docker Hub:
 
 ```bash
-helm show chart oci://registry-1.docker.io/saragihruben29/donkeyfleet-chart --version 1.2.0
+helm show chart oci://registry-1.docker.io/saragihruben29/donkeyfleet-chart --version 2.0.0
 ```
 
 Create a values file with your image, OIDC, Vault, database, and Secret settings, then install:
@@ -38,45 +38,30 @@ Create a values file with your image, OIDC, Vault, database, and Secret settings
 ```bash
 helm install donkeyfleet \
   oci://registry-1.docker.io/saragihruben29/donkeyfleet-chart \
-  --version 1.2.0 \
+  --version 2.0.0 \
   --namespace donkeyfleet \
   --create-namespace \
   --values my-values.yaml
 ```
 
-The chart artifact and the application image are independent. Set `image.repository` and
-`image.tag` to an image your cluster can pull (the public image is
-`saragihruben29/donkeyfleet:1.7.0`), and configure `imagePullSecrets` when it is private.
-
-### 2.0.0-dev preview
-
-DonkeyFleet 2.0.0-dev adds a separate web console image, `saragihruben29/donkeyfleet-webapp`.
-Its prerelease chart installs only when you ask for it by version:
-
-```bash
-helm install donkeyfleet \
-  oci://registry-1.docker.io/saragihruben29/donkeyfleet-chart \
-  --version 2.0.0-dev \
-  --namespace donkeyfleet \
-  --create-namespace \
-  --values my-values.yaml
-```
-
-Enable the console with `webapp.enabled: true` and a public OIDC client. See the
-[2.0.0-dev Kubernetes quickstart](https://donkeyfleet.com/docs/next/getting-started/kubernetes-quickstart).
-It is a preview: run 1.7.0 for production fleets.
+DonkeyFleet 2.0 is two images: the controller, `saragihruben29/donkeyfleet:2.0.0`, and the web
+console, `saragihruben29/donkeyfleet-webapp:2.0.0`. The controller serves only its API, so enable
+the console with `webapp.enabled: true` and a public OIDC client. See the
+[Kubernetes quickstart](https://donkeyfleet.com/docs/getting-started/kubernetes-quickstart). Set
+`imagePullSecrets` if you mirror the images to a private registry. To stay on DonkeyFleet 1.7.0,
+pin chart version 1.2.0.
 
 ## Standalone quick start
 
-From `deploy/standalone`, copy the example configuration and set `DONKEYFLEET_IMAGE` to an image
-you can pull:
+From `deploy/standalone`, copy the example configuration. It pulls the public 2.0.0 controller and
+console images (`DONKEYFLEET_IMAGE`, `DONKEYFLEET_WEBAPP_IMAGE`):
 
 ```bash
 cp .env.example .env
 docker compose -f docker-compose.yml up -d
 ```
 
-Open `http://host.docker.internal:8090`. Documentation: [donkeyfleet.com](https://donkeyfleet.com).
+Open the console at `http://host.docker.internal:8095`. Documentation: [donkeyfleet.com](https://donkeyfleet.com).
 See the standalone README for Linux host-name setup,
 default local users, Vault credential seeding, persistence, upgrades, and teardown.
 

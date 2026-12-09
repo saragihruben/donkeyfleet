@@ -5,7 +5,7 @@
 # on the OIDC issuer (the classic Keycloak-in-Docker trap). See README.md.
 #
 #   docker compose -f docker-compose.yml up -d
-#   open http://host.docker.internal:8090   (login: donkey / donkey)
+#   open http://host.docker.internal:8095   (the console; login: donkey / donkey)
 
 name: donkeyfleet
 
@@ -86,7 +86,7 @@ services:
 
   donkeyfleet:
     # Run a published image. Point DONKEYFLEET_IMAGE at a registry ref you can pull.
-    image: ${DONKEYFLEET_IMAGE:-donkeyfleet:1.7.0}
+    image: ${DONKEYFLEET_IMAGE:-saragihruben29/donkeyfleet:2.0.0}
     depends_on:
       postgres:
         condition: service_healthy
@@ -105,8 +105,6 @@ services:
       OIDC_CLIENT_SECRET: ${KC_CLIENT_SECRET:-donkeyfleet-local-secret}
       QUARKUS_OIDC_ROLES_SOURCE: accesstoken
       QUARKUS_OIDC_ROLES_ROLE_CLAIM_PATH: "realm_access/roles"
-      # --- Plain HTTP locally: a force-secure CSRF cookie would never come back ---
-      CSRF_COOKIE_SECURE: "false"
       # --- Vault (dev) via direct token auth, no Kubernetes ServiceAccount ---
       VAULT_ADDR: "http://vault:8200"
       VAULT_TOKEN: ${VAULT_TOKEN:-donkeyfleet-root}
@@ -120,6 +118,24 @@ services:
       DEV_RESET_ENABLED: "true"
     ports:
       - "8090:8080"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  # 2.0 React console (separate image). Serves the SPA and proxies /api to the
+  # controller, so the browser sees one origin. This is the user-facing URL for 2.0.
+  webapp:
+    image: ${DONKEYFLEET_WEBAPP_IMAGE:-saragihruben29/donkeyfleet-webapp:2.0.0}
+    depends_on:
+      - donkeyfleet
+    environment:
+      API_UPSTREAM: "http://donkeyfleet:8080"
+      # SPA runtime OIDC config (rendered into /config.js at start). The SPA does browser PKCE, so
+      # this is the browser-reachable issuer + a PUBLIC Keycloak client — the same issuer the
+      # controller validates against. In k8s these come from the Helm chart values.
+      OIDC_AUTHORITY: "http://host.docker.internal:8081/realms/${KC_REALM:-donkeyfleet}"
+      OIDC_CLIENT_ID: ${KC_SPA_CLIENT_ID:-donkeyfleet-spa}
+    ports:
+      - "8095:8080"   # unprivileged nginx listens on 8080 inside the container
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
